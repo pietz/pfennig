@@ -17,6 +17,19 @@ struct MainWindow: View {
                 Divider()
             }
             ledgerTable(rows)
+                // Without this an active filter leaves a blank table that
+                // looks like lost data.
+                .overlay {
+                    if rows.isEmpty, model.isFiltered {
+                        ContentUnavailableView {
+                            Label("Keine passenden Buchungen", systemImage: "line.3.horizontal.decrease.circle")
+                        } description: {
+                            Text("Filter oder Suche blenden alle Buchungen aus.")
+                        } actions: {
+                            Button("Alle anzeigen") { model.clearFilters() }
+                        }
+                    }
+                }
             Divider()
             Footer(totals: Overview.totals(rows))
         }

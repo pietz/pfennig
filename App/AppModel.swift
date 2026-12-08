@@ -200,6 +200,17 @@ final class AppModel {
             .sorted(using: sortOrder)
     }
 
+    /// A filter or a search can hide every row; the ledger says so then.
+    var isFiltered: Bool {
+        filter != .alle || reviewFilter != .alle || search.trimmingCharacters(in: .whitespaces).isEmpty == false
+    }
+
+    func clearFilters() {
+        filter = .alle
+        reviewFilter = .alle
+        search = ""
+    }
+
     var selected: Buchung? {
         guard selection.count == 1, let id = selection.first else { return nil }
         return buchungen.first { $0.id == id }
@@ -388,9 +399,7 @@ final class AppModel {
     // MARK: - Export
 
     func selectBookingFromExport(_ id: Int64) {
-        filter = .alle
-        reviewFilter = .alle
-        search = ""
+        clearFilters()
         selection = buchungen.contains { $0.id == id } ? [id] : []
     }
 
