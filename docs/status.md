@@ -1,6 +1,6 @@
 # Status
 
-**0.13.2 vorbereitet (2026-12-08).** Build 20 mit Hinweis bei leerer gefilterter Tabelle, strengerer Betragseingabe, Bestätigen ohne neuen Änderungszeitpunkt und Löschen nur sichtbarer Buchungen.
+**Release 0.13.2 veröffentlicht (2026-12-08).** Build 20, Tag `v0.13.2` auf `c903f7d`, als [Latest](https://github.com/pietz/pfennig/releases/tag/v0.13.2) mit sechs Assets veröffentlicht. Hinweis bei leerer gefilterter Tabelle, strengere Betragseingabe, Bestätigen ohne neuen Änderungszeitpunkt, Löschen nur sichtbarer Buchungen. 273 Tests bestanden; Notarisierung, Stapling und Gatekeeper (`Notarized Developer ID`) im Release-Skript geprüft. Alle sechs öffentlichen Downloads und der Latest-Appcast stimmen byteweise mit den lokalen Artefakten überein. Installierte Release-App nicht ersetzt; das Update steht im normalen Sparkle-Kanal bereit.
 
 **Drei Befunde aus der Prüfung behoben (2026-12-08).** `Cent(text:)` lehnt jetzt jedes Zeichen außer Ziffern, Trennzeichen, Minus, € und Leerraum ab (vorher wurde „12x34“ zu 1.234,00 €). `Repository.confirm` behält `geaendert_am`, damit eine bloße Bestätigung keinen Hinweis „nach Export geändert“ auslöst; das Aktivitätsprotokoll erfasst die Bestätigung weiterhin. `selectedBookings` liefert nur sichtbare Zeilen, und eine Bestätigung, die die Zeile aus der Filteransicht nimmt, hebt die Auswahl auf. 273 Tests und Debug-Build erfolgreich; in der Dev-App per Bedienungshilfen unter „Zu prüfen“ bestätigt: Zeile verschwindet (6 → 5), Inspector zeigt „Keine Buchung ausgewählt“, `geaendert_am` unverändert.
 
