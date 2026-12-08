@@ -216,8 +216,9 @@ final class AppModel {
         return buchungen.first { $0.id == id }
     }
 
+    /// Only rows the table shows, so Delete never reaches a booking a filter hides.
     var selectedBookings: [Buchung] {
-        buchungen.filter { buchung in
+        visible.filter { buchung in
             buchung.id.map(selection.contains) ?? false
         }
     }
@@ -304,6 +305,16 @@ final class AppModel {
             try repository.confirm(id: id)
         } catch {
             errorMessage = error.localizedDescription
+            return
+        }
+        // Under "Zu prüfen" the confirmed row leaves the table; the inspector goes with it.
+        var confirmed = buchung
+        confirmed.geprueftAm = Date()
+        let stillVisible = Overview.visible(
+            [confirmed], filter: filter, reviewFilter: reviewFilter, search: search, profile: currentProfile
+        ).isEmpty == false
+        if stillVisible == false {
+            selection.remove(id)
         }
     }
 
