@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.13.2 (2026-12-08)
+
+- Blenden Filter oder Suche alle Buchungen aus, sagt die Tabelle das jetzt und bietet „Alle anzeigen“ an, statt leer zu bleiben
+- Betragsfelder lehnen Eingaben mit fremden Zeichen ab; ein Tippfehler wie „12x34“ wird nicht mehr still als 1.234,00 € übernommen
+- Das Bestätigen einer Buchung gilt nicht mehr als Änderung und löst keinen falschen Hinweis „nach Export geändert“ mehr aus
+- Löschen erfasst nur noch Buchungen, die die Tabelle zeigt; eine unter „Zu prüfen“ bestätigte Buchung schließt den Inspector
+
 ## 0.13.1 (2026-11-24)
 
 - Das Löschen eines Gesprächs im Chatverlauf fragt jetzt nach einer Bestätigung, statt es sofort endgültig zu entfernen
