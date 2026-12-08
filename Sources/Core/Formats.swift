@@ -44,8 +44,10 @@ public extension Decimal {
 public extension Cent {
     /// Reads an amount the user typed: `1.234,56`, `1234.56`, `-12,5`, with or
     /// without the euro sign. The last separator is the decimal one when one or
-    /// two digits follow it, otherwise every separator groups thousands.
+    /// two digits follow it, otherwise every separator groups thousands. Any
+    /// other character makes it no amount, so a typo never changes the value.
     init?(text: String) {
+        guard text.allSatisfy({ $0.isNumber || $0.isWhitespace || ",.-€".contains($0) }) else { return nil }
         let gefiltert = text.filter { $0.isNumber || $0 == "," || $0 == "." || $0 == "-" }
         let negativ = gefiltert.hasPrefix("-")
         let ohneVorzeichen = gefiltert.drop { $0 == "-" }

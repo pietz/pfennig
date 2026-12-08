@@ -14,6 +14,10 @@ import Testing
     #expect(Cent(text: ",5")?.value == 50)
     #expect(Cent(text: "") == nil)
     #expect(Cent(text: "keine Zahl") == nil)
+    // A typo is rejected instead of silently dropped.
+    #expect(Cent(text: "12x34") == nil)
+    #expect(Cent(text: "1o0") == nil)
+    #expect(Cent(text: "EUR 12") == nil)
     // More digits than an Int64 of cents holds is no amount either.
     #expect(Cent(text: "99999999999999999") == nil)
 }
@@ -35,6 +39,8 @@ import Testing
 @Test func formatstileFormatierenUndLesenZurueck() throws {
     #expect(Euroformat().format(Cent(123_456)).hasPrefix("1.234,56"))
     #expect(try Euroeingabe().parse("1.234,56 €") == Cent(123_456))
+    // What the field shows reads back, negative amounts included.
+    #expect(try Euroeingabe().parse(Euroformat().format(Cent(-123_456))) == Cent(-123_456))
     #expect(throws: InputError.self) { try Euroeingabe().parse("abc") }
     #expect(DateFormat().format(LocalDate(jahr: 2026, monat: 9, tag: 14)) == "14.09.2026")
     #expect(try DateInput().parse("14.09.2026") == LocalDate(jahr: 2026, monat: 9, tag: 14))
