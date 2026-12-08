@@ -60,7 +60,8 @@ public final class Repository: Sendable {
                 throw CoreError.validierungFehlgeschlagen(messages)
             }
             buchung.geprueftAm = Date()
-            _ = try Repository.save(buchung, akteur: .nutzer, in: db)
+            // Confirming changes no value, so an exported period stays untouched.
+            _ = try Repository.save(buchung, akteur: .nutzer, keepsChangeDate: true, in: db)
         }
     }
 
@@ -127,15 +128,19 @@ public final class Repository: Sendable {
     /// The one write of a booking inside an open transaction. The sql tool
     /// uses it for the rows the agent touched, so agent and user leave the
     /// same kind of trail in `aktivitaeten`.
-    static func save(_ buchung: Buchung, akteur: Akteur, in db: Database) throws -> Buchung {
+    static func save(
+        _ buchung: Buchung, akteur: Akteur, keepsChangeDate: Bool = false, in db: Database
+    ) throws -> Buchung {
         let before = try buchung.id.flatMap { try Buchung.fetchOne(db, key: $0) }
-        return try save(buchung, akteur: akteur, before: before, in: db)
+        return try save(buchung, akteur: akteur, before: before, keepsChangeDate: keepsChangeDate, in: db)
     }
 
     /// The same with a state the caller read earlier. The agent writes its row
     /// with its own INSERT, so only the caller still knows whether the row
     /// existed before the statement ran.
-    static func save(_ buchung: Buchung, akteur: Akteur, before: Buchung?, in db: Database) throws -> Buchung {
+    static func save(
+        _ buchung: Buchung, akteur: Akteur, before: Buchung?, keepsChangeDate: Bool = false, in db: Database
+    ) throws -> Buchung {
         let now = Date()
         var updated = buchung
         if akteur == .agent {
@@ -150,7 +155,7 @@ public final class Repository: Sendable {
                 updated.geprueftAm = nil
             }
         }
-        updated.geaendertAm = now
+        updated.geaendertAm = keepsChangeDate ? before?.geaendertAm ?? now : now
         updated.erstelltAm = before?.erstelltAm ?? now
         try updated.save(db)
         guard let id = updated.id else { preconditionFailure("save() assigns the row id") }

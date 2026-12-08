@@ -156,3 +156,17 @@ private func completeDraft() -> Buchung {
     #expect(ReviewFilter.zuPruefen.includes(draft, profile: profile))
     #expect(Start.aufgaben([draft], profile: profile).first { $0.art == .pruefen }?.anzahl == 1)
 }
+
+@Test func bestaetigungAendertDenAenderungszeitpunktNicht() throws {
+    let repository = try Repository.inMemory()
+    let saved = try repository.save(completeDraft(), akteur: .agent)
+    let id = try #require(saved.id)
+    let stored = try #require(try repository.allBookings().first)
+    let logBefore = try repository.database.read { try Aktivitaet.fetchCount($0) }
+    try repository.confirm(id: id)
+    let confirmed = try #require(try repository.allBookings().first)
+    #expect(confirmed.geprueftAm != nil)
+    // An exported period must not look changed after a mere confirmation.
+    #expect(confirmed.geaendertAm == stored.geaendertAm)
+    #expect(try repository.database.read { try Aktivitaet.fetchCount($0) } == logBefore + 1)
+}
