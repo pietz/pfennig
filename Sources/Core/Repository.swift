@@ -60,6 +60,8 @@ public final class Repository: Sendable {
                 throw CoreError.validierungFehlgeschlagen(messages)
             }
             buchung.geprueftAm = Date()
+            // The user settled the hints; the log keeps them in `vorher`.
+            buchung.pruefhinweise = nil
             // Confirming changes no value, so an exported period stays untouched.
             _ = try Repository.save(buchung, akteur: .nutzer, keepsChangeDate: true, in: db)
         }
@@ -144,8 +146,10 @@ public final class Repository: Sendable {
         let now = Date()
         var updated = buchung
         if akteur == .agent {
-            // Agent writes require fresh user confirmation; no-op tool calls never save here.
-            updated.geprueftAm = nil
+            // Agent writes require fresh user confirmation, unless the user
+            // lets complete bookings without check hints through. No-op tool
+            // calls never save here.
+            updated.geprueftAm = try acceptsWithoutReview(updated, in: db) ? now : nil
         } else if updated.geprueftAm != nil {
             let profile = try Repository.profile(db)
             let incompleteBefore = before.map {
@@ -163,6 +167,15 @@ public final class Repository: Sendable {
         let entry = Aktivitaet(buchungId: id, zeitpunkt: now, akteur: akteur, vorher: before, nachher: updated)
         try entry.insert(db)
         return updated
+    }
+
+    /// The settings key of the user's choice to skip review for complete agent
+    /// bookings the agent left no check hint on.
+    static let autoAcceptKey = "pruefung.ohne_hinweis_bestaetigen"
+
+    private static func acceptsWithoutReview(_ buchung: Buchung, in db: Database) throws -> Bool {
+        guard buchung.pruefhinweise == [], try value(autoAcceptKey, in: db) == "true" else { return false }
+        return try ValidationRules.issues(buchung, profile: profile(db)).isEmpty
     }
 
     public func allBookings() throws -> [Buchung] {
@@ -459,6 +472,14 @@ public final class Repository: Sendable {
 
     private static func value(_ key: String, in db: Database) throws -> String? {
         try String.fetchOne(db, sql: "SELECT wert FROM einstellungen WHERE schluessel = ?", arguments: [key])
+    }
+
+    public func autoAccept() throws -> Bool {
+        try setting(Repository.autoAcceptKey) == "true"
+    }
+
+    public func setAutoAccept(_ on: Bool) throws {
+        try setSetting(Repository.autoAcceptKey, value: String(on))
     }
 
     public func saveProfile(_ profile: Profil) throws {

@@ -47,6 +47,25 @@ public struct Zahlung: Codable, Hashable, Sendable {
     }
 }
 
+/// One thing the agent could not settle from the document or the user: the
+/// column it concerns, or `buchung` for the whole transaction, and why.
+public struct Pruefhinweis: Codable, Hashable, Sendable {
+    public var feld: String
+    public var grund: String
+
+    public init(feld: String, grund: String) {
+        self.feld = feld
+        self.grund = grund
+    }
+
+    /// The columns a hint may name, in form order, and `buchung`.
+    public static let felder = [
+        "buchung", "richtung", "art", "datum", "belegnummer", "faelligkeit", "titel", "kategorie",
+        "privatanteil_prozent", "nutzungsdauer_jahre", "gegenpartei_name", "gegenpartei_land",
+        "gegenpartei_ustid", "positionen", "waehrung", "originalbetrag", "steuerbehandlung", "zahlungen", "belege"
+    ]
+}
+
 /// One document, one row. Positions, payments and receipt hashes are JSON
 /// lists inside the row; sums are computed here and never stored.
 public struct Buchung: Codable, Hashable, Sendable, Identifiable, FetchableRecord, MutablePersistableRecord {
@@ -78,6 +97,9 @@ public struct Buchung: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     public var steuerbehandlung: Steuerbehandlung?
     public var zahlungen: [Zahlung]
     public var belege: [Int64]
+    /// The agent's check hints: nil without an assessment, empty when it saw
+    /// nothing to check. Confirmation clears them.
+    public var pruefhinweise: [Pruefhinweis]?
     public var geprueftAm: Date?
     public var erstelltAm: Date
     public var geaendertAm: Date
@@ -103,6 +125,7 @@ public struct Buchung: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         steuerbehandlung: Steuerbehandlung? = nil,
         zahlungen: [Zahlung] = [],
         belege: [Int64] = [],
+        pruefhinweise: [Pruefhinweis]? = nil,
         geprueftAm: Date? = nil,
         erstelltAm: Date = Date(),
         geaendertAm: Date = Date()
@@ -127,6 +150,7 @@ public struct Buchung: Codable, Hashable, Sendable, Identifiable, FetchableRecor
         self.steuerbehandlung = steuerbehandlung
         self.zahlungen = zahlungen
         self.belege = belege
+        self.pruefhinweise = pruefhinweise
         self.geprueftAm = geprueftAm
         self.erstelltAm = erstelltAm
         self.geaendertAm = geaendertAm
@@ -179,6 +203,11 @@ public struct Buchung: Codable, Hashable, Sendable, Identifiable, FetchableRecor
     /// A historical timestamp never makes an incomplete booking all-clear.
     public func needsReview(profile: Profil) -> Bool {
         geprueftAm == nil || ValidationRules.issues(self, profile: profile).isEmpty == false
+    }
+
+    /// The agent's open hints. Confirmation clears them, so they always wait for the user.
+    public var offenePruefhinweise: [Pruefhinweis] {
+        pruefhinweise ?? []
     }
 
     public func reviewStatus(profile: Profil) -> ReviewStatus {

@@ -21,6 +21,7 @@ public enum BookingFilter: String, CaseIterable, Hashable, Sendable, Identifiabl
 public enum ReviewFilter: String, CaseIterable, Hashable, Sendable, Identifiable {
     case alle
     case zuPruefen
+    case mitPruefhinweis
     case ohneBeleg
     case ueberfaellig
 
@@ -32,6 +33,7 @@ public enum ReviewFilter: String, CaseIterable, Hashable, Sendable, Identifiable
         switch self {
         case .alle: "Alle"
         case .zuPruefen: "Zu prüfen"
+        case .mitPruefhinweis: "Mit Prüfhinweis"
         case .ohneBeleg: "Ohne Beleg"
         case .ueberfaellig: "Überfällig"
         }
@@ -41,6 +43,7 @@ public enum ReviewFilter: String, CaseIterable, Hashable, Sendable, Identifiable
         switch self {
         case .alle: true
         case .zuPruefen: buchung.needsReview(profile: profile)
+        case .mitPruefhinweis: buchung.offenePruefhinweise.isEmpty == false
         case .ohneBeleg: buchung.missingReceipt
         case .ueberfaellig: buchung.istUeberfaellig
         }

@@ -181,6 +181,16 @@ private struct YearTiles: View {
 private struct TaskRow: View {
     let aufgabe: Start.Aufgabe
 
+    private var erklaerung: String {
+        if aufgabe.erledigt {
+            return "Alles erledigt"
+        }
+        if aufgabe.mitPruefhinweis > 0 {
+            return "Davon \(aufgabe.mitPruefhinweis) mit Prüfhinweis"
+        }
+        return aufgabe.art.erklaerung
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: aufgabe.art.symbol)
@@ -191,7 +201,7 @@ private struct TaskRow: View {
                 Text(aufgabe.art.titel)
                     .fontWeight(.semibold)
                     .foregroundStyle(aufgabe.erledigt ? .secondary : .primary)
-                Text(aufgabe.erledigt ? "Alles erledigt" : aufgabe.art.erklaerung)
+                Text(erklaerung)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

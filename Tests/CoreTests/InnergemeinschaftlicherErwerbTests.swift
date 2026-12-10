@@ -171,9 +171,9 @@ func euWarenkaufVorsteuerBeachtetPrivatanteilUndZehnProzentGrenze(privatanteil: 
     let repository = try Repository.inMemory()
     let tool = try SQLTool(repository)
     let result = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, gegenpartei_land, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, gegenpartei_land, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('ausgabe', 'rechnung', '2026-07-02', 'Testmaterial', 'buerobedarf', 'NL',
-        '[{"netto":100000,"steuersatz":19,"steuer":0}]', 'innergemeinschaftlicher_erwerb')
+        '[{"netto":100000,"steuersatz":19,"steuer":0}]', 'innergemeinschaftlicher_erwerb', '[]')
     """)
     #expect(result.text.hasPrefix("ok"))
     let gespeichert = try #require(try repository.allBookings().first)

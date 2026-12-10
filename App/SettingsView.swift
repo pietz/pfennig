@@ -89,6 +89,7 @@ private struct AISettingsView: View {
     @State private var checkResult: String?
     @State private var isConnected = false
     @State private var isChecking = false
+    @State private var autoAccept = false
 
     var body: some View {
         Form {
@@ -149,11 +150,21 @@ private struct AISettingsView: View {
             .font(.footnote).foregroundStyle(.secondary)
             Button("Verbindung prüfen", action: test)
                 .disabled(isChecking || !hasKey || Model(rawValue: modelInput) == nil)
+
+            Section("Prüfung") {
+                Toggle("Buchungen ohne Prüfhinweis automatisch bestätigen", isOn: $autoAccept)
+                    .onChange(of: autoAccept) { model.autoAccept = autoAccept }
+                Text(
+                    "Vollständige Buchungen, bei denen der Assistent nichts zu prüfen sah, gelten dann als geprüft. Ein Fehler, den er nicht bemerkt, erscheint dann nicht mehr unter „Zu prüfen“."
+                )
+                .font(.footnote).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .disabled(isChecking)
         .onAppear {
             ki = model.aiSettings()
+            autoAccept = model.autoAccept
             modelInput = ki.model.rawValue
             hasKey = Keychain.exists(provider: ki.provider)
         }

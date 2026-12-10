@@ -134,13 +134,15 @@ public final class SQLTool: Sendable {
         do {
             guard let buchung = try Buchung.fetchOne(db, key: id) else { return [] }
             let previous = try row.map(Buchung.init(row:))
-            // id, geprueft_am und Zeitstempel setzt Swift.
-            // Eine neue Zeile und jede Agentenänderung bleiben damit ungeprüft.
+            // id, geprueft_am und Zeitstempel setzt Swift. Eine neue Zeile und
+            // jede Agentenänderung bleiben ungeprüft, außer der Nutzer lässt
+            // vollständige Buchungen ohne Prüfhinweis automatisch bestätigen.
             let saved = try Repository.save(buchung, akteur: .agent, before: previous, in: db)
             // Der Agent bekommt zusätzlich die Leseregeln, damit er ein
             // missverstandenes Dokument im selben Lauf noch einmal ansieht.
             var messages = ValidationRules.validate(saved, profile: profile)
                 + ValidationRules.leseregeln.compactMap { $0(saved, profile) }
+            messages += pruefhinweisRegeln(saved, profile: profile)
             // belege gehört dem Agenten, aber nur mit Dateien, die es gibt.
             let unknown = try Repository.unknownFiles(saved.belege, in: db)
             if unknown.isEmpty == false {
@@ -152,10 +154,34 @@ public final class SQLTool: Sendable {
             return messages.map { "Buchung \(id): \($0)" }
         } catch {
             return ["""
-            Buchung \(id) ließ sich nicht lesen: \(error.localizedDescription) positionen, zahlungen \
-            und belege brauchen JSON in der Form aus dem Schema.
+            Buchung \(id) ließ sich nicht lesen: \(error.localizedDescription) positionen, zahlungen, \
+            belege und pruefhinweise brauchen JSON in der Form aus dem Schema.
             """]
         }
+    }
+
+    /// Every agent write carries its own assessment, so a missing one never
+    /// reads as nothing to check. An all-clear on a booking that still lacks
+    /// required input would contradict the red fields next to it.
+    static func pruefhinweisRegeln(_ buchung: Buchung, profile: Profil) -> [String] {
+        guard let hinweise = buchung.pruefhinweise else {
+            return ["pruefhinweise fehlt. Setze [] wenn nichts zu prüfen ist, sonst je Zweifel feld und grund."]
+        }
+        var messages: [String] = []
+        let unbekannt = hinweise.map(\.feld).filter { Pruefhinweis.felder.contains($0) == false }
+        if unbekannt.isEmpty == false {
+            messages.append(
+                "pruefhinweise nennt unbekannte Felder: \(unbekannt.joined(separator: ", ")). "
+                    + "Erlaubt sind die Spaltennamen von buchungen außer notizen oder \"buchung\"."
+            )
+        }
+        if hinweise.contains(where: { $0.grund.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
+            messages.append("Jeder Prüfhinweis braucht einen grund.")
+        }
+        if hinweise.isEmpty, ValidationRules.issues(buchung, profile: profile).contains(where: \.isMissing) {
+            messages.append("Es fehlen Pflichtangaben. Nenne in pruefhinweise, was offen ist und warum.")
+        }
+        return messages
     }
 
     private static func rows(_ db: Database) throws -> [Int64: Row] {

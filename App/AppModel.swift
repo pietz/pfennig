@@ -310,6 +310,7 @@ final class AppModel {
         // Under "Zu prüfen" the confirmed row leaves the table; the inspector goes with it.
         var confirmed = buchung
         confirmed.geprueftAm = Date()
+        confirmed.pruefhinweise = nil
         let stillVisible = Overview.visible(
             [confirmed], filter: filter, reviewFilter: reviewFilter, search: search, profile: currentProfile
         ).isEmpty == false
@@ -458,6 +459,17 @@ final class AppModel {
             try repository.saveAISettings(settings)
         } catch {
             errorMessage = "\(error)"
+        }
+    }
+
+    var autoAccept: Bool {
+        get { (try? repository.autoAccept()) ?? false }
+        set {
+            do {
+                try repository.setAutoAccept(newValue)
+            } catch {
+                errorMessage = "\(error)"
+            }
         }
     }
 

@@ -11,9 +11,9 @@ private func tool(kleinunternehmer: Bool = false) throws -> (Repository, SQLTool
 
 private let gueltigeBuchung = """
 INSERT INTO buchungen (richtung, art, datum, titel, kategorie, gegenpartei_name, gegenpartei_land,
-    positionen, steuerbehandlung)
+    positionen, steuerbehandlung, pruefhinweise)
 VALUES ('ausgabe', 'beleg', '2026-09-01', 'Strom', 'sonstige_ausgabe', 'Stadtwerke', 'DE',
-    '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland')
+    '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[]')
 """
 
 // MARK: - SQLAuthorizer
@@ -86,9 +86,9 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func werkzeugPrueftBelegeGegenDieDateien() throws {
     let (repository, tool) = try tool()
     let mitBeleg = """
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, belege)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, belege, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-09-01', 'Strom', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[1]')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[1]', '[]')
     """
     let abgelehnt = tool.execute(mitBeleg)
     #expect(abgelehnt.text.contains("belege nennt eine Datei, die es nicht gibt: 1"))
@@ -145,9 +145,9 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func ungueltigeFaelligkeitRolltOhneAktivitaetZurueck() throws {
     let (repository, tool) = try tool()
     let ungueltig = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, faelligkeit, titel, kategorie, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, faelligkeit, titel, kategorie, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-09-01', '2026-02-30', 'Ungültig', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[]')
     """)
     #expect(ungueltig.text.contains("CHECK constraint failed"))
     #expect(ungueltig.touched.isEmpty)
@@ -155,9 +155,9 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
     #expect(try repository.database.read { try Aktivitaet.fetchCount($0) } == 0)
 
     let gueltig = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, faelligkeit, titel, kategorie, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, faelligkeit, titel, kategorie, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-09-01', '2026-08-01', 'Gültig', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[]')
     """)
     #expect(gueltig.touched == [1])
     #expect(try repository.allBookings().first?.faelligkeit == LocalDate(jahr: 2026, monat: 8, tag: 1))
@@ -169,17 +169,17 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func werkzeugMachtEineVerletzteRegelRueckgaengig() throws {
     let (repository, tool) = try tool()
     let steuerErgebnis = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-09-01', 'Falsch', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 500}]', 'inland')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 500}]', 'inland', '[]')
     """)
     #expect(steuerErgebnis.text.contains("passt nicht zu netto"))
     #expect(steuerErgebnis.touched.isEmpty)
 
     let richtungErgebnis = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('einnahme', 'beleg', '2026-09-01', 'Falsch', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[]')
     """)
     #expect(richtungErgebnis.text.contains("Kategorie passt nicht zur Richtung."))
     #expect(richtungErgebnis.touched.isEmpty)
@@ -191,9 +191,9 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func werkzeugMachtEinenLesefehlerDesAgentenRueckgaengig() throws {
     let (repository, tool) = try tool()
     let result = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2099-09-01', 'Später', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '[]')
     """)
     #expect(result.text.contains("liegt zu weit in der Zukunft"))
     #expect(result.touched.isEmpty)
@@ -220,9 +220,9 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func werkzeugSetztGeprueftAmBeiAenderungZurueck() throws {
     let (repository, tool) = try tool()
     #expect(tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, geprueft_am)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, geprueft_am, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-09-01', 'Frech', 'software',
-        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '2026-09-01 10:00:00')
+        '[{"netto": 10000, "steuersatz": 19, "steuer": 1900}]', 'inland', '2026-09-01 10:00:00', '[]')
     """).touched == [1])
 
     let buchung = try #require(try repository.allBookings().first)
@@ -231,7 +231,10 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
     // An agent change makes a previously confirmed booking unreviewed again.
     try repository.confirm(id: 1)
     #expect(try repository.allBookings().first?.geprueftAm != nil)
-    #expect(tool.execute("UPDATE buchungen SET titel = 'Frech 2' WHERE id = 1").touched == [1])
+    #expect(try repository.allBookings().first?.pruefhinweise == nil)
+    // Confirmation consumed the hints, so the agent has to assess again.
+    #expect(tool.execute("UPDATE buchungen SET titel = 'Frech 2' WHERE id = 1").text.contains("pruefhinweise fehlt"))
+    #expect(tool.execute("UPDATE buchungen SET titel = 'Frech 2', pruefhinweise = '[]' WHERE id = 1").touched == [1])
     #expect(try repository.allBookings().first?.geprueftAm == nil)
 }
 
@@ -371,10 +374,10 @@ func autorisiererWeistAuchDieUmwegeAb(sql: String) throws {
 @Test func inlandsEingangsrechnungMitDezimalemPauschalsatzBleibtInBeidenExporten() throws {
     let (repository, tool) = try tool()
     let result = tool.execute("""
-    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, zahlungen)
+    INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen, steuerbehandlung, zahlungen, pruefhinweise)
     VALUES ('ausgabe', 'beleg', '2026-07-02', 'Testmaterial', 'buerobedarf',
         '[{"netto":10000,"steuersatz":7.8,"steuer":780}]', 'inland',
-        '[{"datum":"2026-07-02","betrag":10780}]')
+        '[{"datum":"2026-07-02","betrag":10780}]', '[]')
     """)
     #expect(result.text.hasPrefix("ok"))
     let saved = try #require(try repository.allBookings().first)

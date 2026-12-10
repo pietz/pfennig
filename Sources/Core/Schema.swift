@@ -40,6 +40,10 @@ public enum Schema {
         zahlungen TEXT NOT NULL DEFAULT '[]',
         -- JSON-Liste der ids aus dateien, die Belege zu dieser Buchung sind: [3]
         belege TEXT NOT NULL DEFAULT '[]',
+        -- JSON-Liste der Prüfhinweise des Assistenten, [] heißt nichts zu prüfen, leer heißt keine Einschätzung;
+        -- feld ist ein Spaltenname dieser Tabelle oder "buchung" für den ganzen Vorgang:
+        -- [{"feld": "steuerbehandlung", "grund": "Keine USt-IdNr. auf der Rechnung, reverse_charge oder nicht_steuerbar"}]
+        pruefhinweise TEXT,
         geprueft_am TEXT,                           -- leer heißt ungeprüft
         erstellt_am TEXT NOT NULL DEFAULT (datetime('now')),
         geaendert_am TEXT NOT NULL DEFAULT (datetime('now'))

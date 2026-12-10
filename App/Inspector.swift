@@ -65,6 +65,15 @@ struct Inspector: View {
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
+            if draft.offenePruefhinweise.isEmpty == false {
+                Section("Prüfhinweise") {
+                    ForEach(draft.offenePruefhinweise, id: \.self) { hinweis in
+                        Label(hinweis.text, systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             if buchung.belege.isEmpty == false {
                 ReceiptSection(model: model, buchung: buchung)
             }
@@ -484,6 +493,35 @@ struct Inspector: View {
             get: { draft[keyPath: path] ?? "" },
             set: { draft[keyPath: path] = $0.isEmpty ? nil : $0 }
         )
+    }
+}
+
+extension Pruefhinweis {
+    /// The field as the form names it, then the reason.
+    var text: String {
+        let name = switch feld {
+        case "buchung": "Buchung"
+        case "richtung": "Richtung"
+        case "art": "Art"
+        case "datum": "Datum"
+        case "belegnummer": "Belegnummer"
+        case "faelligkeit": "Fälligkeit"
+        case "titel": "Titel"
+        case "kategorie": "Kategorie"
+        case "privatanteil_prozent": "Privatanteil"
+        case "nutzungsdauer_jahre": "Nutzungsdauer"
+        case "gegenpartei_name": "Gegenpartei"
+        case "gegenpartei_land": "Land"
+        case "gegenpartei_ustid": "USt-IdNr."
+        case "positionen": "Positionen"
+        case "waehrung": "Währung"
+        case "originalbetrag": "Originalbetrag"
+        case "steuerbehandlung": "Steuerbehandlung"
+        case "zahlungen": "Zahlungen"
+        case "belege": "Belege"
+        default: feld
+        }
+        return "\(name): \(grund)"
     }
 }
 

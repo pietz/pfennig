@@ -18,8 +18,8 @@ private func completeDraft() -> Buchung {
     // Omission and explicit NULL both mean no selection, without a sentinel.
     for taxColumn in ["", ", steuerbehandlung"] {
         let result = tool.execute("""
-        INSERT INTO buchungen (richtung, art, datum, titel, kategorie, positionen\(taxColumn))
-        VALUES ('ausgabe', 'beleg', '2026-09-01', 'Dienstleistung', 'software',
+        INSERT INTO buchungen (richtung, art, datum, titel, kategorie, pruefhinweise, positionen\(taxColumn))
+        VALUES ('ausgabe', 'beleg', '2026-09-01', 'Dienstleistung', 'software', '[{"feld": "steuerbehandlung", "grund": "Nicht angegeben"}]',
             '[{"netto":1000,"steuersatz":0,"steuer":0}]'\(taxColumn.isEmpty ? "" : ", NULL"))
         """)
         let id = try #require(result.created.first)

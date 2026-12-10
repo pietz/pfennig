@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.14.0 (2026-12-10)
+
+- Der Assistent nennt zu jeder Buchung, die er schreibt, Prüfhinweise: welches Feld er nicht eindeutig aus dem Beleg entnehmen konnte und warum. Sie stehen oben im Inspector und im Tooltip des Status in der Liste
+- Neuer Statusfilter „Mit Prüfhinweis“; die Startseite nennt unter „Prüfen“, wie viele davon Hinweise tragen. Buchungen ohne Hinweis tragen einen grauen statt orangefarbenen Status
+- Neue Einstellung unter „KI-Zugang“: vollständige Buchungen ohne Prüfhinweis automatisch bestätigen. Standardmäßig aus
+- Notizen gehören dem Nutzer; der Assistent schreibt dort nur noch auf Bitte
+
+Bestehende Archive brauchen vor dem ersten Start eine einmalige Korrektur mit Sicherung, siehe [docs/maintenance/0.14.0.md](docs/maintenance/0.14.0.md). Ein Fehler, den der Assistent selbst nicht bemerkt, trägt keinen Hinweis; mit der automatischen Bestätigung erscheint er nicht mehr unter „Zu prüfen“.
+
 ## 0.13.2 (2026-12-08)
 
 - Blenden Filter oder Suche alle Buchungen aus, sagt die Tabelle das jetzt und bietet „Alle anzeigen“ an, statt leer zu bleiben

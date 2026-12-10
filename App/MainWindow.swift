@@ -182,19 +182,19 @@ struct MainWindow: View {
             Image(systemName: status.symbol)
                 .font(.system(size: 9, weight: .bold))
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, badgeColor(status, highlighted: highlightsMissingInput(buchung)))
+                .foregroundStyle(.white, badgeColor(buchung, status, highlighted: highlightsMissingInput(buchung)))
                 .offset(x: 3, y: 2)
-                .help(status.name)
+                .help(([status.name] + buchung.offenePruefhinweise.map(\.text)).joined(separator: "\n"))
         }
     }
 
-    /// Orange asks for a review; a missing receipt stays neutral like the
-    /// status column. Missing agent input is red either way.
-    private func badgeColor(_ status: ReviewStatus, highlighted: Bool) -> Color {
+    /// Orange asks for a review; a missing receipt and an agent booking without
+    /// check hints stay neutral. Missing agent input is red either way.
+    private func badgeColor(_ buchung: Buchung, _ status: ReviewStatus, highlighted: Bool) -> Color {
         if highlighted {
             return .red
         }
-        return status == .zuPruefen ? .orange : .secondary
+        return status == .zuPruefen && buchung.pruefhinweise != [] ? .orange : .secondary
     }
 
     /// Stored rows always have an id. The table still sees the optional id from

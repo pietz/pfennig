@@ -225,7 +225,7 @@ private let successfulReply = responseObject([
     #expect(try reopened.hasSuccessfulRun(dateiId: fileID))
     #expect(try reopened.isReceiptUsed(fileID) == false)
     let script = MockResponses([
-        sqlToolReply("UPDATE buchungen SET belege = '[\(fileID)]' WHERE id = \(bookingID)"),
+        sqlToolReply("UPDATE buchungen SET belege = '[\(fileID)]', pruefhinweise = '[]' WHERE id = \(bookingID)"),
         successfulReply
     ])
     let transport = await script.transport

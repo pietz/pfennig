@@ -47,6 +47,8 @@ public enum Start {
     public struct Aufgabe: Identifiable, Hashable, Sendable {
         public let art: Aufgabenart
         public let anzahl: Int
+        /// Of the bookings to review, those the agent left check hints on.
+        public var mitPruefhinweis = 0
 
         public var id: String {
             art.id
@@ -63,7 +65,12 @@ public enum Start {
     public static func aufgaben(_ buchungen: [Buchung], profile: Profil = Profil()) -> [Aufgabe] {
         let sichtbar = buchungen.filter { $0.art != .ignoriert }
         return Aufgabenart.allCases.map { art in
-            Aufgabe(art: art, anzahl: sichtbar.filter { art.filter.includes($0, profile: profile) }.count)
+            let gezaehlt = sichtbar.filter { art.filter.includes($0, profile: profile) }
+            var aufgabe = Aufgabe(art: art, anzahl: gezaehlt.count)
+            if art == .pruefen {
+                aufgabe.mitPruefhinweis = gezaehlt.filter { $0.offenePruefhinweise.isEmpty == false }.count
+            }
+            return aufgabe
         }
     }
 
