@@ -136,11 +136,14 @@ generate_update_feed() {
   rm -rf "$input_dir"
   mkdir -p "$input_dir"
   cp "$UPDATE_ZIP" "$input_dir/"
+  # Sparkle shows a Markdown file named like the archive in its update dialog.
+  cp "$RELEASE_NOTES" "$input_dir/$(basename "$UPDATE_ZIP" .zip).md"
   rm -f "$APPCAST"
 
   "$generator" \
     --download-url-prefix "$download_prefix" \
     --link "https://github.com/pietz/pfennig/releases/tag/v$VERSION" \
+    --embed-release-notes \
     --maximum-deltas 0 \
     -o "$APPCAST" \
     "$input_dir"
@@ -160,6 +163,24 @@ generate_update_feed() {
   fi
   if ! grep -Fq "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
     echo "error: appcast version does not match CFBundleShortVersionString ($VERSION)" >&2
+    exit 1
+  fi
+  if ! grep -Fq 'sparkle:format="markdown"' "$APPCAST"; then
+    echo "error: generated appcast has no release notes" >&2
+    exit 1
+  fi
+}
+
+# The CHANGELOG section of this version, without its heading. It becomes the
+# update dialog's text and the GitHub release notes.
+extract_release_notes() {
+  awk -v heading="## $VERSION " '
+    index($0, heading) == 1 { found = 1; next }
+    found && /^## / { exit }
+    found { print }
+  ' "$REPO_ROOT/CHANGELOG.md" | sed -e '/./,$!d' > "$RELEASE_NOTES"
+  if ! grep -q '[^[:space:]]' "$RELEASE_NOTES"; then
+    echo "error: CHANGELOG.md has no entry for $VERSION" >&2
     exit 1
   fi
 }
@@ -228,8 +249,11 @@ fi
 codesign --verify --deep --strict --verbose=2 "$EXPORTED_APP"
 validate_sparkle_helpers "$EXPORTED_APP"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$EXPORTED_APP/Contents/Info.plist")"
+RELEASE_NOTES="$DIST_DIR/Pfennig-$VERSION-release-notes.md"
 if [[ "$MODE" == "--notarize" ]]; then
   validate_sparkle_configuration "$EXPORTED_APP/Contents/Info.plist"
+  # Before notarization, so a missing entry stops the release early.
+  extract_release_notes
 fi
 if [[ "$MODE" == "--build-only" ]]; then
   FINAL_ZIP="$DIST_DIR/Pfennig-$VERSION-macOS-signed-unnotarized.zip"
@@ -291,3 +315,4 @@ echo "Notarized release: $FINAL_ZIP"
 echo "Sparkle update: $UPDATE_ZIP"
 echo "Sparkle appcast: $APPCAST"
 echo "Checksums: $CHECKSUM, $UPDATE_CHECKSUM, $APPCAST_CHECKSUM"
+echo "Release notes: $RELEASE_NOTES"

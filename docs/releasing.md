@@ -35,8 +35,9 @@ export SPARKLE_BIN="$HOME/Library/Developer/Xcode/DerivedData/<project>/SourcePa
 ## Build and notarize
 
 1. Update `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`; the marketing version identifies the release and the build number must increase monotonically.
-2. Start from the exact clean commit that will be tagged.
-3. Run the tests and release pipeline:
+2. Add a `## <version> (<date>)` entry to `CHANGELOG.md`, written for the user in German. It becomes the text of Sparkle's update dialog and the GitHub release notes, so use absolute links only. `--notarize` stops before notarization when the entry is missing.
+3. Start from the exact clean commit that will be tagged.
+4. Run the tests and release pipeline:
 
 ```sh
 scripts/test.sh
@@ -53,6 +54,7 @@ The script:
 - runs a Gatekeeper assessment
 - creates `dist/Pfennig-<version>-macOS.zip` with the app, GPLv3 license, privacy notice, and its SHA-256 file
 - creates the app-only `dist/Pfennig-<version>-macOS-update.zip` from that same exported app, which is the Sparkle update archive
+- writes the version's `CHANGELOG.md` entry to `dist/Pfennig-<version>-release-notes.md` and embeds it as Markdown release notes in the appcast item
 - runs Sparkle’s official `generate_appcast` using the owner’s Keychain key and writes the signed `dist/appcast.xml` plus checksums; delta updates are disabled
 
 Use `scripts/release.sh --build-only` to test release signing without contacting Apple’s notarization service. This mode does not create a publishable Sparkle feed. `--notarize` requires `SPARKLE_BIN`, the embedded public key, the Developer ID identity, and the existing notarization profile. Override `TEAM_ID`, `SIGNING_IDENTITY`, or `NOTARY_PROFILE` in the environment when another authorized maintainer performs a release.
@@ -77,13 +79,13 @@ Publishing is a separate, deliberate step. After verifying the final ZIP on a cl
 1. Tag the exact release commit as `v<version>`.
 2. Create a GitHub Release from that tag.
 3. Attach the notarized distribution ZIP, the app-only `-update.zip`, `appcast.xml`, and all corresponding `.sha256` files from `dist/`.
-4. Include concise release notes and known limitations.
+4. Use `dist/Pfennig-<version>-release-notes.md` as the release notes, so GitHub and the update dialog say the same.
 
 The app’s feed is `https://github.com/pietz/pfennig/releases/latest/download/appcast.xml`. It remains unavailable until `appcast.xml` is attached to a published latest GitHub Release. Do not publish the feed or release from this script; publishing is an explicit owner action. A concrete GitHub CLI shape is:
 
 ```sh
 VERSION=0.2.0
-RELEASE_NOTES=/path/to/release-notes.md # owner-prepared release notes
+RELEASE_NOTES="dist/Pfennig-$VERSION-release-notes.md"
 
 gh release create "v$VERSION" \
   "dist/Pfennig-$VERSION-macOS.zip" \
